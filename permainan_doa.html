@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permainan Maksud Doa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .arabic-text {
+            font-family: 'Scheherazade New', serif;
+            font-size: 2.5rem;
+            line-height: 2;
+        }
+        .option-btn.arabic-text {
+            font-size: 1.75rem;
+            line-height: 1.8;
+        }
+        .screen {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .screen.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            position: absolute;
+            width: 100%;
+        }
+        #music-toggle {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 999;
+        }
+        #game-container-wrapper {
+             min-height: 650px; /* Set a minimum height to prevent layout shifts */
+        }
+        
+        /* --- Certificate Styles --- */
+        #certificate {
+            background: #fcfaf2;
+            border: 1px solid #e0d5b1;
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 1.414 / 1; /* A4 Landscape Ratio */
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-family: 'Times New Roman', serif;
+        }
+        .certificate-border {
+            position: absolute;
+            top: 15px; left: 15px; right: 15px; bottom: 15px;
+            border: 4px solid #c8b78a;
+            padding: 15px;
+            border-style: double;
+        }
+        .certificate-content {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #5d4925;
+        }
+        .great-vibes { 
+            font-family: 'Great Vibes', cursive; 
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .no-print, .no-print * {
+                 display: none !important;
+            }
+            #certificate-screen {
+                visibility: visible;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            #certificate {
+                visibility: visible;
+                transform: scale(0.95) !important; /* Scale to fit page better */
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 1000px !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-emerald-50 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Music Toggle Button -->
+    <button id="music-toggle" onclick="toggleMusic()" class="bg-white/50 backdrop-blur-sm rounded-full p-3 shadow-md text-emerald-700 hover:bg-emerald-100 transition no-print">
+        <svg id="music-on-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <svg id="music-off-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><path d="M9 18V5l12-2v13"/><path d="m22 2-20 20"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </button>
+
+    <div id="game-container-wrapper" class="relative w-full max-w-2xl mx-auto">
+        <div id="game-container" class="w-full bg-white rounded-2xl shadow-xl p-6 md:p-8 transition-all duration-500">
+
+            <!-- Start Screen -->
+            <div id="start-screen" class="screen text-center">
+                <h1 class="text-3xl md:text-4xl font-bold text-emerald-700 mb-4">Permainan Maksud Doa</h1>
+                <p class="text-gray-600 mb-6">Uji pemahaman anda tentang konsep doa dalam Islam.</p>
+                <div class="mb-4">
+                    <input type="text" id="player-name" placeholder="Masukkan Nama Anda" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition" required>
+                    <p id="name-error" class="text-red-500 text-sm mt-1 h-4"></p>
+                </div>
+                <button onclick="startGame()" class="w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition duration-300 transform hover:scale-105 mb-3">
+                    Mula Permainan
+                </button>
+                <button onclick="showTeacherView()" class="w-full bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-700 transition duration-300">
+                    Lihat Markah (Guru)
+                </button>
+            </div>
+
+            <!-- Question 1 Screen -->
+            <div id="question1-screen" class="screen hidden">
+                <div class="mb-4">
+                    <span class="text-sm font-semibold text-emerald-600">Soalan 1 dari 5</span>
+                    <h2 class="text-2xl md:text-3xl font-bold mt-2">Apakah maksud Doa dari segi istilah?</h2>
+                </div>
+                <div id="q1-options" class="space-y-4">
+                    <button onclick="selectAnswer('q1', this, false)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Perbuatan hamba menyembah berhala.</button>
+                    <button onclick="selectAnswer('q1', this, true)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Perbuatan hamba memohon sesuatu kepada Allah S.W.T.</button>
+                    <button onclick="selectAnswer('q1', this, false)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Perbuatan hamba memberi pertolongan kepada orang lain.</button>
+                    <button onclick="selectAnswer('q1', this, false)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Perbuatan hamba mengingati para Rasul.</button>
+                </div>
+                <div id="feedback1" class="mt-6 h-6"></div>
+            </div>
+
+            <!-- Question 2 Screen -->
+            <div id="question2-screen" class="screen hidden">
+                <div class="mb-4">
+                    <span class="text-sm font-semibold text-emerald-600">Soalan 2 dari 5</span>
+                    <h2 class="text-2xl md:text-3xl font-bold mt-2">Apakah dalil naqli yang memerintahkan kita untuk berdoa?</h2>
+                </div>
+                <div id="q2-options" class="space-y-4">
+                    <button onclick="selectAnswer('q2', this, false)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Surah Al-Baqarah, ayat 183</button>
+                    <button onclick="selectAnswer('q2', this, false)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Surah Yasin, ayat 82</button>
+                    <button onclick="selectAnswer('q2', this, true)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Surah Ghafir, ayat 60</button>
+                    <button onclick="selectAnswer('q2', this, false)" class="option-btn w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">Surah Al-Ikhlas, ayat 1</button>
+                </div>
+                <div id="feedback2" class="mt-6 h-6"></div>
+            </div>
+            
+            <!-- Dalil Screen -->
+            <div id="dalil-screen" class="screen hidden text-center">
+                 <h2 class="text-2xl md:text-3xl font-bold text-emerald-700 mb-4">Dalil Naqli Berdoa</h2>
+                 <p class="text-gray-600 mb-6">Surah Ghafir, Ayat 60</p>
+                 <div class="bg-emerald-50 p-6 rounded-lg border-l-4 border-emerald-500">
+                    <p class="arabic-text text-emerald-800">وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ</p>
+                    <p class="mt-4 text-lg italic text-gray-700">"Dan Tuhan kamu berfirman: "Berdoalah kamu kepada-Ku nescaya Aku perkenankan doa permohonan kamu."</p>
+                 </div>
+                 <button onclick="playDoaAudio(this, `وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ`)" class="mt-4 w-full bg-sky-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-sky-700 transition duration-300 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    Dengar Bacaan
+                </button>
+                 <button onclick="showNextScreen('q3')" class="mt-2 w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition duration-300 transform hover:scale-105">
+                    Soalan Seterusnya
+                </button>
+            </div>
+
+            <!-- Question 3 Screen (Doa Hujan) -->
+            <div id="question3-screen" class="screen hidden">
+                <div class="mb-4">
+                    <span class="text-sm font-semibold text-emerald-600">Soalan 3 dari 5</span>
+                    <h2 class="text-2xl md:text-3xl font-bold mt-2">Pilih doa yang betul ketika hujan turun.</h2>
+                </div>
+                <div id="q3-options" class="space-y-4">
+                    <button onclick="selectAnswer('q3', this, true)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">اللَّهُمَّ صَيِّباً نَافِعاً</button>
+                    <button onclick="selectAnswer('q3', this, false)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">بِسْمِ اللهِ</button>
+                    <button onclick="selectAnswer('q3', this, false)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">الْحَمْدُ لِلَّهِ</button>
+                </div>
+                <div id="feedback3" class="mt-6 h-6"></div>
+            </div>
+
+            <!-- Doa Hujan Screen -->
+            <div id="doa-hujan-screen" class="screen hidden text-center">
+                <h2 class="text-2xl md:text-3xl font-bold text-emerald-700 mb-4">Doa Ketika Hujan</h2>
+                <div class="bg-emerald-50 p-6 rounded-lg border-l-4 border-emerald-500">
+                <p class="arabic-text text-emerald-800">اللَّهُمَّ صَيِّباً نَافِعاً</p>
+                <p class="mt-4 text-lg italic text-gray-700">"Ya Allah, turunkanlah hujan yang bermanfaat."</p>
+                </div>
+                 <button onclick="playDoaAudio(this, `اللَّهُمَّ صَيِّباً نَافِعاً`)" class="mt-4 w-full bg-sky-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-sky-700 transition duration-300 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    Dengar Bacaan
+                </button>
+                <button onclick="showNextScreen('q4')" class="mt-2 w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition duration-300 transform hover:scale-105">
+                    Soalan Seterusnya
+                </button>
+            </div>
+
+            <!-- Question 4 Screen (Doa Makan) -->
+            <div id="question4-screen" class="screen hidden">
+                <div class="mb-4">
+                    <span class="text-sm font-semibold text-emerald-600">Soalan 4 dari 5</span>
+                    <h2 class="text-2xl md:text-3xl font-bold mt-2">Berikut adalah doa sebelum makan.</h2>
+                </div>
+                <div id="q4-options" class="space-y-4">
+                    <button onclick="selectAnswer('q4', this, false)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا</button>
+                    <button onclick="selectAnswer('q4', this, true)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">اللَّهُمَّ بَارِكْ لَنَا فِيمَا رَزَقْتَنَا وَقِنَا عَذَابَ النَّارِ</button>
+                    <button onclick="selectAnswer('q4', this, false)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">رَبِّ زِدْنِي عِلْمًا وَارْزُقْنِي فَهْمًا</button>
+                </div>
+                <div id="feedback4" class="mt-6 h-6"></div>
+            </div>
+
+            <!-- Doa Makan Screen -->
+            <div id="doa-makan-screen" class="screen hidden text-center">
+                <h2 class="text-2xl md:text-3xl font-bold text-emerald-700 mb-4">Doa Sebelum Makan</h2>
+                <div class="bg-emerald-50 p-6 rounded-lg border-l-4 border-emerald-500">
+                <p class="arabic-text text-emerald-800">اللَّهُمَّ بَارِكْ لَنَا فِيمَا رَزَقْتَنَا وَقِنَا عَذَابَ النَّارِ</p>
+                <p class="mt-4 text-lg italic text-gray-700">"Ya Allah, berkatilah rezeki yang Engkau berikan kepada kami, dan peliharalah kami dari azab api neraka."</p>
+                </div>
+                <button onclick="playDoaAudio(this, `اللَّهُمَّ بَارِكْ لَنَا فِيمَا رَزَقْتَنَا وَقِنَا عَذَابَ النَّارِ`)" class="mt-4 w-full bg-sky-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-sky-700 transition duration-300 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    Dengar Bacaan
+                </button>
+                <button onclick="showNextScreen('q5')" class="mt-2 w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition duration-300 transform hover:scale-105">
+                    Soalan Seterusnya
+                </button>
+            </div>
+
+            <!-- Question 5 Screen (Doa Selepas Makan) -->
+            <div id="question5-screen" class="screen hidden">
+                <div class="mb-4">
+                    <span class="text-sm font-semibold text-emerald-600">Soalan 5 dari 5</span>
+                    <h2 class="text-2xl md:text-3xl font-bold mt-2">Dan ini pula doa selepas makan.</h2>
+                </div>
+                <div id="q5-options" class="space-y-4">
+                    <button onclick="selectAnswer('q5', this, true)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مِنَ الْمُسْلِمِينَ</button>
+                    <button onclick="selectAnswer('q5', this, false)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">اللَّهُمَّ بَارِكْ لَنَا فِيمَا رَزَقْتَنَا</button>
+                    <button onclick="selectAnswer('q5', this, false)" class="option-btn arabic-text w-full text-left p-4 bg-gray-100 rounded-lg border-2 border-transparent hover:bg-emerald-100 hover:border-emerald-300 transition duration-200">بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ</button>
+                </div>
+                <div id="feedback5" class="mt-6 h-6"></div>
+            </div>
+
+            <!-- Doa Selepas Makan Screen -->
+            <div id="doa-selepas-makan-screen" class="screen hidden text-center">
+                <h2 class="text-2xl md:text-3xl font-bold text-emerald-700 mb-4">Doa Selepas Makan</h2>
+                <div class="bg-emerald-50 p-6 rounded-lg border-l-4 border-emerald-500">
+                <p class="arabic-text text-emerald-800">الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مِنَ الْمُسْلِمِينَ</p>
+                <p class="mt-4 text-lg italic text-gray-700">"Segala puji bagi Allah yang telah memberi kami makan dan minum, serta menjadikan kami dari golongan orang-orang muslim."</p>
+                </div>
+                <button onclick="playDoaAudio(this, `الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مِنَ الْمُسْلِمِينَ`)" class="mt-4 w-full bg-sky-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-sky-700 transition duration-300 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    Dengar Bacaan
+                </button>
+                <button onclick="showEndScreen()" class="mt-2 w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition duration-300 transform hover:scale-105">
+                    Lihat Markah
+                </button>
+            </div>
+
+            <!-- End Screen -->
+            <div id="end-screen" class="screen hidden text-center">
+                <h1 class="text-3xl md:text-4xl font-bold text-emerald-700 mb-4">Tahniah, <span id="player-name-end"></span>!</h1>
+                <p class="text-gray-600 mb-2">Anda telah menyelesaikan permainan.</p>
+                <p class="text-2xl font-bold mb-8">Markah Anda: <span id="final-score" class="text-emerald-600">0</span></p>
+                <button id="download-cert-btn" onclick="showCertificate()" class="w-full bg-yellow-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-yellow-600 transition duration-300 transform hover:scale-105 mb-3 hidden">
+                    Dapat Sijil!
+                </button>
+                <button onclick="restartGame()" class="w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition duration-300 transform hover:scale-105 mb-3">
+                    Main Semula
+                </button>
+                 <button onclick="showTeacherView()" class="w-full bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-700 transition duration-300">
+                    Lihat Semua Markah
+                </button>
+            </div>
+
+            <!-- Teacher View Screen -->
+            <div id="teacher-view-screen" class="screen hidden">
+                <h2 class="text-2xl md:text-3xl font-bold text-center text-emerald-700 mb-6">Rekod Markah Pelajar</h2>
+                <div class="max-h-80 overflow-y-auto bg-gray-50 p-4 rounded-lg">
+                    <table class="w-full text-left">
+                        <thead class="bg-emerald-600 text-white sticky top-0">
+                            <tr>
+                                <th class="p-3 rounded-l-lg">Nama</th>
+                                <th class="p-3">Markah</th>
+                                <th class="p-3 rounded-r-lg">Tarikh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scores-table-body">
+                           <!-- Data will be populated here -->
+                           <tr><td colspan="3" class="text-center p-4">Memuatkan data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                 <button onclick="restartGame()" class="mt-6 w-full bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-700 transition duration-300">
+                    Kembali
+                </button>
+            </div>
+
+            <!-- Certificate Screen -->
+            <div id="certificate-screen" class="screen hidden">
+                <div class="relative w-full">
+                    <div id="certificate">
+                        <div class="certificate-border">
+                            <div class="certificate-content">
+                                <div class="mb-4">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#c8b78a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mx-auto"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                                </div>
+                                <h2 class="text-5xl font-bold mb-4" style="font-family: 'Scheherazade New', serif;">Sijil Pencapaian</h2>
+                                <p class="text-xl mb-4">Dengan ini dianugerahkan kepada</p>
+                                <p id="certificate-player-name" class="great-vibes text-6xl text-emerald-700 mb-4"></p>
+                                <p class="text-lg mb-6">kerana telah berjaya menjawab semua soalan dengan betul dalam<br><strong>Permainan Maksud Doa</strong>.</p>
+                                <div class="flex justify-between w-full max-w-md mx-auto mt-8">
+                                    <div class="text-center">
+                                        <p id="certificate-date" class="font-semibold text-lg"></p>
+                                        <p class="border-t-2 border-gray-400 mt-2 pt-1 text-sm">Tarikh</p>
+                                    </div>
+                                    <div class="text-center">
+                                        <p class="great-vibes text-3xl">&nbsp;</p> <!-- Placeholder for signature -->
+                                        <p class="border-t-2 border-gray-400 mt-2 pt-1 text-sm">Disahkan oleh Guru</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex gap-4 no-print w-full max-w-lg mx-auto">
+                        <button onclick="printCertificate()" class="w-full bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-emerald-700 transition">Cetak Sijil</button>
+                        <button onclick="restartGame()" class="w-full bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-700 transition">Main Semula</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, getDocs, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- Firebase Config ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "DEMO_API_KEY", authDomain: "DEMO_AUTH_DOMAIN", projectId: "DEMO_PROJECT_ID" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        // --- Initialize Firebase ---
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            setLogLevel('debug');
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+                console.log("Firebase initialized and user signed in with custom token.");
+            } else {
+                await signInAnonymously(auth);
+                console.log("Firebase initialized and user signed in anonymously.");
+            }
+        } catch (error) {
+            console.error("Firebase initialization failed:", error);
+        }
+
+        // --- State Management ---
+        let score = 0;
+        let playerName = '';
+        let isMusicPlaying = false;
+        let musicSynth;
+        let currentVisibleScreen = 'start';
+        const totalQuestions = 5;
+
+        // --- DOM Elements ---
+        const screens = {
+            start: document.getElementById('start-screen'),
+            q1: document.getElementById('question1-screen'),
+            q2: document.getElementById('question2-screen'),
+            dalil: document.getElementById('dalil-screen'),
+            q3: document.getElementById('question3-screen'),
+            doaHujan: document.getElementById('doa-hujan-screen'),
+            q4: document.getElementById('question4-screen'),
+            doaMakan: document.getElementById('doa-makan-screen'),
+            q5: document.getElementById('question5-screen'),
+            doaSelepasMakan: document.getElementById('doa-selepas-makan-screen'),
+            end: document.getElementById('end-screen'),
+            teacher: document.getElementById('teacher-view-screen'),
+            certificate: document.getElementById('certificate-screen')
+        };
+        const feedbacks = {
+            q1: document.getElementById('feedback1'),
+            q2: document.getElementById('feedback2'),
+            q3: document.getElementById('feedback3'),
+            q4: document.getElementById('feedback4'),
+            q5: document.getElementById('feedback5')
+        };
+        const playerNameInput = document.getElementById('player-name');
+        const nameError = document.getElementById('name-error');
+
+        // --- Music Setup ---
+        function setupMusic() {
+            if (musicSynth) return;
+            musicSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "sine" },
+                envelope: { attack: 0.05, decay: 0.1, sustain: 0.3, release: 1 }
+            }).toDestination();
+            const melody = new Tone.Sequence((time, note) => {
+                musicSynth.triggerAttackRelease(note, "8n", time);
+            }, ["C4", "E4", "G4", "C5"], "4n");
+            melody.start(0);
+            Tone.Transport.bpm.value = 80;
+        }
+
+        window.toggleMusic = function() {
+            if (Tone.context.state !== 'running') {
+                Tone.context.resume();
+            }
+            setupMusic();
+            if (isMusicPlaying) {
+                Tone.Transport.pause();
+                document.getElementById('music-on-icon').classList.remove('hidden');
+                document.getElementById('music-off-icon').classList.add('hidden');
+            } else {
+                Tone.Transport.start();
+                document.getElementById('music-on-icon').classList.add('hidden');
+                document.getElementById('music-off-icon').classList.remove('hidden');
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+
+        // --- Game Functions ---
+        function showScreen(screenId) {
+            const currentScreen = screens[currentVisibleScreen];
+            const nextScreen = screens[screenId];
+
+            if (currentScreen) {
+                currentScreen.classList.add('hidden');
+            }
+            if(nextScreen) {
+                nextScreen.classList.remove('hidden');
+                currentVisibleScreen = screenId;
+            }
+        }
+
+        window.showNextScreen = function(screenId) {
+            showScreen(screenId);
+        }
+        
+        window.startGame = function() {
+            playerName = playerNameInput.value.trim();
+            if (!playerName) {
+                nameError.textContent = 'Sila masukkan nama anda.';
+                playerNameInput.focus();
+                return;
+            }
+            nameError.textContent = '';
+            score = 0;
+            if (!isMusicPlaying) {
+                toggleMusic();
+            }
+            showScreen('q1');
+        }
+
+        window.selectAnswer = function(questionId, selectedButton, isCorrect) {
+            const optionsContainer = document.getElementById(`${questionId}-options`);
+            const buttons = optionsContainer.getElementsByTagName('button');
+            for(let btn of buttons) {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-emerald-100');
+            }
+
+            const feedbackEl = feedbacks[questionId];
+            
+            if (isCorrect) {
+                score += 1;
+                selectedButton.classList.add('bg-green-500', 'text-white', 'border-green-600');
+                feedbackEl.innerHTML = `<p class="text-green-600 font-semibold">Jawapan Betul!</p>`;
+                
+                setTimeout(() => {
+                    if (questionId === 'q1') showScreen('q2');
+                    else if (questionId === 'q2') showScreen('dalil');
+                    else if (questionId === 'q3') showScreen('doaHujan');
+                    else if (questionId === 'q4') showScreen('doaMakan');
+                    else if (questionId === 'q5') showScreen('doaSelepasMakan');
+                }, 1500);
+            } else {
+                selectedButton.classList.add('bg-red-500', 'text-white', 'border-red-600');
+                feedbackEl.innerHTML = `<p class="text-red-600 font-semibold">Salah. Cuba lagi.</p>`;
+                const correctButton = Array.from(buttons).find(btn => btn.onclick.toString().includes('true'));
+                if(correctButton) correctButton.classList.add('bg-green-500', 'text-white', 'border-green-600');
+
+                setTimeout(() => {
+                     if (questionId === 'q1') showScreen('q2');
+                     else if (questionId === 'q2') showScreen('dalil');
+                     else if (questionId === 'q3') showScreen('doaHujan');
+                     else if (questionId === 'q4') showScreen('doaMakan');
+                     else if (questionId === 'q5') showScreen('doaSelepasMakan');
+                }, 2500);
+            }
+        }
+        
+        async function saveScore() {
+            if (!db) {
+                console.error("Firestore is not initialized.");
+                return;
+            }
+            try {
+                const docRef = await addDoc(collection(db, `artifacts/${appId}/public/data/scores`), {
+                    name: playerName,
+                    score: score,
+                    timestamp: serverTimestamp()
+                });
+                console.log("Score saved with ID: ", docRef.id);
+            } catch (e) {
+                console.error("Error adding document: ", e);
+            }
+        }
+
+        window.showEndScreen = async function() {
+            await saveScore();
+            document.getElementById('player-name-end').textContent = playerName;
+            document.getElementById('final-score').textContent = score;
+
+            const downloadCertBtn = document.getElementById('download-cert-btn');
+            if (score === totalQuestions) {
+                downloadCertBtn.classList.remove('hidden');
+            } else {
+                downloadCertBtn.classList.add('hidden');
+            }
+            showScreen('end');
+        }
+        
+        window.restartGame = function() {
+            playerName = '';
+            score = 0;
+            playerNameInput.value = '';
+            
+            ['q1', 'q2', 'q3', 'q4', 'q5'].forEach(q => {
+                const feedbackEl = feedbacks[q];
+                if (feedbackEl) feedbackEl.innerHTML = '';
+                
+                const optionsEl = document.getElementById(`${q}-options`);
+                if (optionsEl) {
+                    const buttons = optionsEl.getElementsByTagName('button');
+                    for (let btn of buttons) {
+                        btn.disabled = false;
+                        btn.className = btn.className.replace(/bg-(green|red)-500|text-white|border-(green|red)-600/g, 'bg-gray-100');
+                    }
+                }
+            });
+            document.getElementById('download-cert-btn').classList.add('hidden');
+            showScreen('start');
+        }
+
+        window.showTeacherView = async function() {
+             if (!db) {
+                console.error("Firestore is not initialized.");
+                return;
+            }
+            showScreen('teacher');
+            const tableBody = document.getElementById('scores-table-body');
+            tableBody.innerHTML = '<tr><td colspan="3" class="text-center p-4">Memuatkan data...</td></tr>';
+
+            try {
+                const q = query(collection(db, `artifacts/${appId}/public/data/scores`));
+                const querySnapshot = await getDocs(q);
+                
+                if (querySnapshot.empty) {
+                     tableBody.innerHTML = '<tr><td colspan="3" class="text-center p-4">Tiada rekod markah ditemui.</td></tr>';
+                     return;
+                }
+
+                let scoresData = [];
+                querySnapshot.forEach((doc) => {
+                    scoresData.push(doc.data());
+                });
+
+                scoresData.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+
+                tableBody.innerHTML = '';
+                scoresData.forEach(data => {
+                    const date = data.timestamp ? new Date(data.timestamp.seconds * 1000).toLocaleString('ms-MY') : 'N/A';
+                    const row = `
+                        <tr class="border-b border-gray-200 hover:bg-emerald-50">
+                            <td class="p-3">${data.name}</td>
+                            <td class="p-3 font-semibold text-emerald-700">${data.score}</td>
+                            <td class="p-3 text-sm text-gray-500">${date}</td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+            } catch(error) {
+                console.error("Error fetching scores:", error);
+                tableBody.innerHTML = '<tr><td colspan="3" class="text-center p-4 text-red-500">Gagal memuatkan data markah.</td></tr>';
+            }
+        }
+        
+        window.showCertificate = function() {
+            document.getElementById('certificate-player-name').textContent = playerName;
+            const today = new Date();
+            document.getElementById('certificate-date').textContent = today.toLocaleDateString('ms-MY', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            showScreen('certificate');
+        }
+
+        window.printCertificate = function() {
+            window.print();
+        }
+
+        // --- TTS Functions ---
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const header = new ArrayBuffer(44);
+            const view = new DataView(header);
+            const numSamples = pcmData.length;
+            const numChannels = 1;
+            const bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+            const blockAlign = numChannels * (bitsPerSample / 8);
+            const dataSize = numSamples * numChannels * (bitsPerSample / 8);
+
+            // RIFF header
+            view.setUint32(0, 0x52494646, false); // "RIFF"
+            view.setUint32(4, 36 + dataSize, true);
+            view.setUint32(8, 0x57415645, false); // "WAVE"
+            // "fmt " sub-chunk
+            view.setUint32(12, 0x666d7420, false); // "fmt "
+            view.setUint32(16, 16, true); // Sub-chunk size
+            view.setUint16(20, 1, true); // Audio format (1 for PCM)
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            // "data" sub-chunk
+            view.setUint32(36, 0x64617461, false); // "data"
+            view.setUint32(40, dataSize, true);
+
+            const wavBlob = new Blob([header, pcmData], { type: 'audio/wav' });
+            return wavBlob;
+        }
+        
+        window.playDoaAudio = async function(button, doaText) {
+            const originalContent = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = `
+                <svg class="animate-spin h-5 w-5 -ml-1 mr-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Memainkan...
+            `;
+
+            try {
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    model: "gemini-2.5-flash-preview-tts",
+                    contents: [{
+                        parts: [{ text: `Baca doa ini dalam Bahasa Arab: ${doaText}` }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } }
+                        }
+                    },
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    const audio = new Audio(audioUrl);
+                    
+                    audio.onended = () => {
+                        button.disabled = false;
+                        button.innerHTML = originalContent;
+                        URL.revokeObjectURL(audioUrl);
+                    };
+                    audio.play();
+
+                } else {
+                    console.error("Audio data not found in response:", result);
+                    button.disabled = false;
+                    button.innerHTML = originalContent;
+                }
+
+            } catch (error) {
+                console.error("Error playing audio:", error);
+                button.disabled = false;
+                button.innerHTML = originalContent;
+            }
+        }
+
+        // Initialize on window load
+        window.onload = () => {
+             // Reset to start screen in case of refresh
+             showScreen('start');
+        };
+
+    </script>
+</body>
+</html>
+
